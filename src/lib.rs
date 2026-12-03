@@ -5,7 +5,7 @@
 //! policies for core system services: network, audio, Bluetooth, power,
 //! authentication, storage, and backup.
 //!
-//! Inspired by systemd service units / OpenRC runlevels / s6 supervision.
+//! SigmaOS-native component
 //! Principles: fail-fast, no unsafe code, deterministic unit-testable logic.
 
 #![forbid(unsafe_code)]
