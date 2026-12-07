@@ -10,12 +10,13 @@
 
 #![forbid(unsafe_code)]
 
+use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::fmt;
 
 // ── Errors ───────────────────────────────────────────────────────────────────
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ServiceError {
     EmptyName,
     ServiceNotFound(String),
@@ -25,6 +26,7 @@ pub enum ServiceError {
     AlreadyRunning(String),
     NotRunning(String),
     MaxRestartsExceeded(String),
+    Io(String),
 }
 
 impl fmt::Display for ServiceError {
@@ -45,6 +47,7 @@ impl fmt::Display for ServiceError {
             }
             Self::AlreadyRunning(s) => write!(f, "service '{s}' is already running"),
             Self::NotRunning(s) => write!(f, "service '{s}' is not running"),
+            Self::Io(m) => write!(f, "io error: {m}"),
             Self::MaxRestartsExceeded(s) => {
                 write!(f, "service '{s}' exceeded max restart attempts")
             }
@@ -56,7 +59,7 @@ impl std::error::Error for ServiceError {}
 
 // ── Service Category ─────────────────────────────────────────────────────────
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum ServiceCategory {
     Network,
     Audio,
@@ -85,7 +88,7 @@ impl fmt::Display for ServiceCategory {
 
 // ── Service State ────────────────────────────────────────────────────────────
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ServiceState {
     Stopped,
     Starting,
@@ -103,7 +106,7 @@ impl ServiceState {
 
 // ── Restart Policy ───────────────────────────────────────────────────────────
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum RestartPolicy {
     No,
     Always,
@@ -112,7 +115,7 @@ pub enum RestartPolicy {
 
 // ── Service Definition ───────────────────────────────────────────────────────
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ServiceUnit {
     pub name: String,
     pub category: ServiceCategory,
@@ -157,7 +160,7 @@ impl ServiceUnit {
 
 // ── Supervisor ───────────────────────────────────────────────────────────────
 
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Serialize, Deserialize)]
 pub struct ServiceSupervisor {
     units: HashMap<String, ServiceUnit>,
     next_pid: u32,
@@ -169,6 +172,24 @@ impl ServiceSupervisor {
             units: HashMap::new(),
             next_pid: 1000,
         }
+    }
+
+    /// Iterate over registered units.
+    pub fn units(&self) -> impl Iterator<Item = &ServiceUnit> {
+        self.units.values()
+    }
+
+    /// Persist supervisor state as JSON.
+    pub fn save_to(&self, path: impl AsRef<std::path::Path>) -> Result<(), ServiceError> {
+        let data =
+            serde_json::to_string_pretty(self).map_err(|e| ServiceError::Io(e.to_string()))?;
+        std::fs::write(path, data).map_err(|e| ServiceError::Io(e.to_string()))
+    }
+
+    /// Load persisted state; missing file yields an empty supervisor.
+    pub fn load_from(path: impl AsRef<std::path::Path>) -> Result<Self, ServiceError> {
+        let data = std::fs::read_to_string(path).map_err(|e| ServiceError::Io(e.to_string()))?;
+        serde_json::from_str(&data).map_err(|e| ServiceError::Io(e.to_string()))
     }
 
     /// Register a service unit. Fails if name is duplicate.
