@@ -481,8 +481,8 @@ mod tests {
             .with_restart_policy(RestartPolicy::OnFailure { max_retries: 2 });
         sup.register(u).unwrap();
 
-        assert_eq!(sup.handle_failure("flaky", "crash1").unwrap(), true);
-        assert_eq!(sup.handle_failure("flaky", "crash2").unwrap(), true);
+        assert!(sup.handle_failure("flaky", "crash1").unwrap());
+        assert!(sup.handle_failure("flaky", "crash2").unwrap());
         assert!(matches!(
             sup.handle_failure("flaky", "crash3"),
             Err(ServiceError::MaxRestartsExceeded(_))
