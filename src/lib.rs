@@ -34,12 +34,20 @@ impl fmt::Display for ServiceError {
             Self::ServiceNotFound(s) => write!(f, "service '{s}' not found"),
             Self::ServiceAlreadyExists(s) => write!(f, "service '{s}' already registered"),
             Self::CyclicDependency(s) => write!(f, "cyclic dependency detected involving '{s}'"),
-            Self::DependencyFailed { service, dependency } => {
-                write!(f, "cannot start '{service}': dependency '{dependency}' is not running")
+            Self::DependencyFailed {
+                service,
+                dependency,
+            } => {
+                write!(
+                    f,
+                    "cannot start '{service}': dependency '{dependency}' is not running"
+                )
             }
             Self::AlreadyRunning(s) => write!(f, "service '{s}' is already running"),
             Self::NotRunning(s) => write!(f, "service '{s}' is not running"),
-            Self::MaxRestartsExceeded(s) => write!(f, "service '{s}' exceeded max restart attempts"),
+            Self::MaxRestartsExceeded(s) => {
+                write!(f, "service '{s}' exceeded max restart attempts")
+            }
         }
     }
 }
@@ -230,7 +238,10 @@ impl ServiceSupervisor {
 
     /// Start a service unit, checking that all dependencies are active first.
     pub fn start(&mut self, name: &str) -> Result<(), ServiceError> {
-        let unit = self.units.get(name).ok_or_else(|| ServiceError::ServiceNotFound(name.to_string()))?;
+        let unit = self
+            .units
+            .get(name)
+            .ok_or_else(|| ServiceError::ServiceNotFound(name.to_string()))?;
 
         if unit.state.is_active() {
             return Err(ServiceError::AlreadyRunning(name.to_string()));
@@ -238,7 +249,10 @@ impl ServiceSupervisor {
 
         // Verify all dependencies are running
         for dep in &unit.dependencies {
-            let dep_unit = self.units.get(dep).ok_or_else(|| ServiceError::ServiceNotFound(dep.clone()))?;
+            let dep_unit = self
+                .units
+                .get(dep)
+                .ok_or_else(|| ServiceError::ServiceNotFound(dep.clone()))?;
             if !dep_unit.state.is_active() {
                 return Err(ServiceError::DependencyFailed {
                     service: name.to_string(),
@@ -260,7 +274,10 @@ impl ServiceSupervisor {
 
     /// Stop a running service unit.
     pub fn stop(&mut self, name: &str) -> Result<(), ServiceError> {
-        let unit = self.units.get_mut(name).ok_or_else(|| ServiceError::ServiceNotFound(name.to_string()))?;
+        let unit = self
+            .units
+            .get_mut(name)
+            .ok_or_else(|| ServiceError::ServiceNotFound(name.to_string()))?;
 
         if !unit.state.is_active() {
             return Err(ServiceError::NotRunning(name.to_string()));
@@ -272,21 +289,32 @@ impl ServiceSupervisor {
 
     /// Trigger a failure on a service and apply restart policy.
     pub fn handle_failure(&mut self, name: &str, error: &str) -> Result<bool, ServiceError> {
-        let unit = self.units.get_mut(name).ok_or_else(|| ServiceError::ServiceNotFound(name.to_string()))?;
+        let unit = self
+            .units
+            .get_mut(name)
+            .ok_or_else(|| ServiceError::ServiceNotFound(name.to_string()))?;
 
-        unit.state = ServiceState::Failed { error: error.to_string() };
+        unit.state = ServiceState::Failed {
+            error: error.to_string(),
+        };
 
         match unit.restart_policy {
             RestartPolicy::No => Ok(false),
             RestartPolicy::Always => {
                 unit.restart_count += 1;
-                unit.state = ServiceState::Running { pid: 9999, uptime_secs: 0 };
+                unit.state = ServiceState::Running {
+                    pid: 9999,
+                    uptime_secs: 0,
+                };
                 Ok(true)
             }
             RestartPolicy::OnFailure { max_retries } => {
                 if unit.restart_count < max_retries {
                     unit.restart_count += 1;
-                    unit.state = ServiceState::Running { pid: 9999, uptime_secs: 0 };
+                    unit.state = ServiceState::Running {
+                        pid: 9999,
+                        uptime_secs: 0,
+                    };
                     Ok(true)
                 } else {
                     Err(ServiceError::MaxRestartsExceeded(name.to_string()))
@@ -360,7 +388,10 @@ mod tests {
         let u1 = ServiceUnit::new("sig-audio", ServiceCategory::Audio, "Audio").unwrap();
         let u2 = ServiceUnit::new("sig-audio", ServiceCategory::Audio, "Audio2").unwrap();
         sup.register(u1).unwrap();
-        assert!(matches!(sup.register(u2), Err(ServiceError::ServiceAlreadyExists(_))));
+        assert!(matches!(
+            sup.register(u2),
+            Err(ServiceError::ServiceAlreadyExists(_))
+        ));
     }
 
     #[test]
