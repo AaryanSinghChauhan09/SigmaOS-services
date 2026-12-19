@@ -1,6 +1,6 @@
 ---
 name: sigmaos-services-maintenance
-description: Maintain SigmaOS-services (system): Network, audio, Bluetooth, power, authentication, storage, and backup services
+description: "Maintain SigmaOS-services (system): Network, audio, Bluetooth, power, authentication, storage, and backup services"
 ---
 
 # SigmaOS-services Maintenance & Parity Skill
