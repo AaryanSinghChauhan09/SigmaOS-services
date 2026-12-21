@@ -4,7 +4,7 @@ Network, audio, Bluetooth, power, authentication, storage, and backup services
 
 ## Overview
 
-`SigmaOS-services` is a SigmaOS component repository. It follows the fleet-wide
+`SigmaOS-services` — Network, audio, Bluetooth, power, authentication, storage, and backup services. It follows the fleet-wide
 engineering principles: single responsibility, fail-fast errors, secure
 defaults, AAA-tested code, and SigmaOS identity only.
 
