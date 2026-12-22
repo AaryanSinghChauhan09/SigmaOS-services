@@ -4,7 +4,7 @@ Network, audio, Bluetooth, power, authentication, storage, and backup services
 
 ## Component contract
 
-- **Provides:** system_services
+- **Provides:** `system_services`
 - **Depends on:** SigmaOS-system
 - **Maturity:** Implemented
 - **Language:** rust
