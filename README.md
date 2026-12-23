@@ -3,7 +3,7 @@
 - **Description:** Network, audio, Bluetooth, power, authentication, storage, and backup services
 - **Language:** rust · **Maturity:** Implemented
 - **Implementation:** Rust crate — 2 source file(s), ~743 non-empty LOC
-- **Tests:** none detected
+- **Tests:** inline/unit tests detected
 - **Provides:** `system_services`
 - **Depends on:** `SigmaOS-system`
 
