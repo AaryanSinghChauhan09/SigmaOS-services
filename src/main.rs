@@ -1,3 +1,5 @@
+#![forbid(unsafe_code)]
+
 //! SigmaOS-services — service supervisor CLI.
 //!
 //! Commands (state at --file PATH or $XDG_DATA_HOME/sigmaos/services.json):
